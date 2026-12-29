@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">练了么</string>
+    <string name="widget_strength_label">力量</string>
+    <string name="widget_swim_label">游泳</string>
+    <string name="widget_five">5 分钟</string>
+    <string name="widget_ten">10 分钟</string>
+    <string name="widget_swim">游了</string>
+    <string name="widget_week_swim">本周游泳</string>
+    <string name="widget_day_0">一</string>
+    <string name="widget_day_1">二</string>
+    <string name="widget_day_2">三</string>
+    <string name="widget_day_3">四</string>
+    <string name="widget_day_4">五</string>
+    <string name="widget_day_5">六</string>
+    <string name="widget_day_6">日</string>
+</resources>

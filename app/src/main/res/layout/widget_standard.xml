@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/widget_title"
+            style="@style/WidgetTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/app_name"
+            android:textSize="19sp" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:background="@drawable/widget_pill_green"
+            android:gravity="center_vertical"
+            android:paddingStart="9dp"
+            android:paddingEnd="10dp">
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="4dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_dumbbell"
+                android:tint="@color/green_deep" />
+
+            <TextView
+                android:id="@+id/dumbbell_count"
+                style="@style/WidgetText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/widget_strength_label"
+                android:textColor="@color/green_deep" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_pill_blue"
+            android:gravity="center_vertical"
+            android:paddingStart="9dp"
+            android:paddingEnd="10dp">
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="4dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_pool"
+                android:tint="@color/blue_deep" />
+
+            <TextView
+                android:id="@+id/swim_count"
+                style="@style/WidgetText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/widget_swim_label"
+                android:textColor="@color/blue_deep" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- RemoteViews rejects Space, so an empty FrameLayout takes up the slack. -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="4"
+        android:baselineAligned="false">
+
+        <TextView
+            android:id="@+id/start_ten"
+            style="@style/WidgetButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.35"
+            android:background="@drawable/widget_button_green"
+            android:text="@string/widget_ten"
+            android:textColor="@android:color/white" />
+
+        <TextView
+            android:id="@+id/start_five"
+            style="@style/WidgetButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_button_tint"
+            android:text="@string/widget_five"
+            android:textColor="@color/green_deep" />
+
+        <TextView
+            android:id="@+id/swim_button"
+            style="@style/WidgetButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_button_blue_tint"
+            android:text="@string/widget_swim"
+            android:textColor="@color/blue_deep" />
+    </LinearLayout>
+</LinearLayout>

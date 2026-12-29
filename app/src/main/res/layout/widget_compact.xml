@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:padding="11dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+
+        <TextView
+            style="@style/WidgetFit"
+            android:layout_width="0dp"
+            android:layout_height="20dp"
+            android:layout_weight="1"
+            android:text="@string/app_name" />
+
+        <TextView
+            android:id="@+id/dumbbell_count"
+            style="@style/WidgetFit"
+            android:layout_width="0dp"
+            android:layout_height="20dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1.2"
+            android:gravity="center_vertical|end" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="7dp"
+        android:layout_weight="3"
+        android:baselineAligned="false">
+
+        <TextView
+            android:id="@+id/start_five"
+            style="@style/WidgetButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/widget_button_tint"
+            android:text="@string/widget_five"
+            android:textColor="@color/green_deep" />
+
+        <TextView
+            android:id="@+id/start_ten"
+            style="@style/WidgetButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.15"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/widget_button_green"
+            android:text="@string/widget_ten"
+            android:textColor="@android:color/white" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="2"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/swim_count"
+            style="@style/WidgetFit"
+            android:layout_width="0dp"
+            android:layout_height="20dp"
+            android:layout_weight="1"
+            android:textColor="@color/blue_deep" />
+
+        <TextView
+            android:id="@+id/swim_button"
+            style="@style/WidgetButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.2"
+            android:background="@drawable/widget_button_blue"
+            android:text="@string/widget_swim"
+            android:textColor="@android:color/white" />
+    </LinearLayout>
+</LinearLayout>

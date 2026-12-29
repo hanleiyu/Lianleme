@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="background">#F7F7F5</color>
+    <color name="widget_card">#FCFAF4</color>
+    <color name="ink">#111827</color>
+    <color name="green">#1F6F54</color>
+    <color name="green_deep">#164F3C</color>
+    <color name="green_tint">#E3EFE9</color>
+    <color name="green_line">#C3DDD0</color>
+    <color name="blue">#1D6FA5</color>
+    <color name="blue_deep">#154F77</color>
+    <color name="blue_tint">#E0EDF6</color>
+    <color name="blue_line">#BBD6E9</color>
+    <color name="track">#E2E8E3</color>
+    <color name="dot_empty">#EAE6DB</color>
+    <color name="dot_line">#D8D2C4</color>
+</resources>
