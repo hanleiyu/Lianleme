@@ -70,6 +70,7 @@ class TrainingRepository(
     private val db: AppDatabase,
     private val clock: Clock,
     private val chosenWeightKg: Flow<Double?> = flowOf(null),
+    private val writeLock: Mutex = Mutex(),
     private val onChanged: suspend () -> Unit = {},
 ) {
     private val dao = db.trainingDao()
@@ -154,8 +155,8 @@ class TrainingRepository(
         completedSteps: List<Int>,
         activeMillis: Long,
         extendSessionId: Long? = null,
-    ): Long? {
-        if (completedSteps.isEmpty()) return extendSessionId
+    ): Long? = writeLock.withLock {
+        if (completedSteps.isEmpty()) return@withLock extendSessionId
         refreshToday()
         val completed = completedSteps.map(steps::get)
         val minutes = plan.preset?.minutes?.takeIf { completed.size == steps.size }
@@ -208,27 +209,27 @@ class TrainingRepository(
             id
         }
         onChanged()
-        return sessionId
+        sessionId
     }
 
     /** Rates every exercise of the session. Returns exercises that graduated because of it. */
-    suspend fun rateSession(sessionId: Long, feel: Feel): List<ExerciseInfo> {
+    suspend fun rateSession(sessionId: Long, feel: Feel): List<ExerciseInfo> = writeLock.withLock {
         val dumbbellKg = currentWeightKg()
-        return db.withTransaction {
+        db.withTransaction {
             dao.session(sessionId)?.let { dao.updateSession(it.session.copy(feel = feel)) }
             applyFeel(sessionId, feel, dumbbellKg) { true }
         }
     }
 
-    suspend fun rateExercise(sessionId: Long, exerciseId: String, feel: Feel): List<ExerciseInfo> {
+    suspend fun rateExercise(sessionId: Long, exerciseId: String, feel: Feel): List<ExerciseInfo> = writeLock.withLock {
         val dumbbellKg = currentWeightKg()
-        return db.withTransaction { applyFeel(sessionId, feel, dumbbellKg) { it.exerciseId == exerciseId } }
+        db.withTransaction { applyFeel(sessionId, feel, dumbbellKg) { it.exerciseId == exerciseId } }
     }
 
     /** Bumps every exercise rated easy in this session right away. */
-    suspend fun levelUpNow(sessionId: Long): List<ExerciseInfo> {
+    suspend fun levelUpNow(sessionId: Long): List<ExerciseInfo> = writeLock.withLock {
         val dumbbellKg = currentWeightKg()
-        return db.withTransaction {
+        db.withTransaction {
             applyFeel(sessionId, Feel.EASY, dumbbellKg, levelUpNow = true) { it.feel == Feel.EASY }
         }
     }
@@ -270,7 +271,7 @@ class TrainingRepository(
             }
         }
 
-    suspend fun setDuration(exerciseId: String, durationSec: Int) {
+    suspend fun setDuration(exerciseId: String, durationSec: Int) = writeLock.withLock {
         val dumbbellKg = currentWeightKg()
         db.withTransaction {
             val progress = progress(exerciseId, dumbbellKg)
@@ -281,7 +282,7 @@ class TrainingRepository(
         }
     }
 
-    suspend fun addSwim() {
+    suspend fun addSwim() = writeLock.withLock {
         refreshToday()
         dao.insertSwim(SwimEntity(atMillis = clock.millis(), epochDay = LocalDate.now(clock).toEpochDay()))
         onChanged()
@@ -293,17 +294,19 @@ class TrainingRepository(
         if (last == null || clock.millis() - last.atMillis !in 0 until WIDGET_DOUBLE_TAP_MILLIS) addSwim()
     }
 
-    suspend fun undoTodaySwim() {
+    suspend fun undoTodaySwim() = writeLock.withLock {
         refreshToday()
         dao.deleteLatestSwimOn(LocalDate.now(clock).toEpochDay())
         onChanged()
     }
 
     /** Saves the current levels and returns the ones that are new since the last call. */
-    suspend fun collectUnlocks(): List<Unlock> = unlockMutex.withLock {
-        val evaluation = Achievements.evaluate(overview.first().totals, savedLevels.first())
-        dao.saveLevels(evaluation.levels.map { (track, level) -> AchievementLevelEntity(track.name, level) })
-        evaluation.unlocked
+    suspend fun collectUnlocks(): List<Unlock> = writeLock.withLock {
+        unlockMutex.withLock {
+            val evaluation = Achievements.evaluate(overview.first().totals, savedLevels.first())
+            dao.saveLevels(evaluation.levels.map { (track, level) -> AchievementLevelEntity(track.name, level) })
+            evaluation.unlocked
+        }
     }
 
     private suspend fun currentWeightKg(): Double =

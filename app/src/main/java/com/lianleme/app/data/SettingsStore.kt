@@ -52,6 +52,20 @@ class SettingsStore(
         onChanged()
     }
 
+    /** Unlike [save], a null weight clears the stored preference instead of leaving the old one. */
+    suspend fun restore(settings: Settings) {
+        store.edit {
+            it[DUMBBELL_TARGET] = settings.weeklyDumbbellTarget.coerceIn(TARGET_RANGE)
+            it[SWIM_TARGET] = settings.weeklySwimTarget.coerceIn(TARGET_RANGE)
+            val weight = settings.dumbbellWeightKg
+            if (weight == null) it.remove(DUMBBELL_WEIGHT) else it[DUMBBELL_WEIGHT] = weight.coerceIn(WEIGHT_RANGE_KG)
+            it[EQUIPMENT] = settings.equipment.name
+            it[SOUND] = settings.soundOn
+            it[VIBRATION] = settings.vibrationOn
+        }
+        onChanged()
+    }
+
     companion object {
         val TARGET_RANGE = 1..7
         val WEIGHT_RANGE_KG = 0.5..20.0

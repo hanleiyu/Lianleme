@@ -78,15 +78,12 @@ class WorkoutGeneratorTest {
         }
 
     @Test
-    fun `10 minute preset is two rounds close to 10 minutes at every usual tier`() =
-        forEachKind { generator, equipment, _ ->
-            listOf(40, 45, 60).forEach { duration ->
-                val lib = library(duration)
-                val plan = generator.generate(WorkoutPreset.TEN, equipment, lib)
-                assertEquals(2, plan.rounds)
-                assertTrue(plan.totalSeconds(lib) in 530..640)
-            }
-        }
+    fun `legacy 10 minute starts map to the 5 minute preset`() {
+        assertEquals(WorkoutPreset.FIVE, WorkoutPreset.ofMinutes(5))
+        assertEquals(WorkoutPreset.FIVE, WorkoutPreset.ofMinutes(10))
+        assertEquals(null, WorkoutPreset.ofMinutes(7))
+        assertEquals(listOf(WorkoutPreset.FIVE), WorkoutPreset.entries)
+    }
 
     @Test
     fun `longer sets reduce the exercise count`() {

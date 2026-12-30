@@ -4,11 +4,14 @@ const val REST_SECONDS = 15
 const val LEAD_IN_SECONDS = 5
 
 enum class WorkoutPreset(val minutes: Int, val rounds: Int) {
-    FIVE(5, 1),
-    TEN(10, 2);
+    FIVE(5, 1);
 
     companion object {
-        fun ofMinutes(minutes: Int): WorkoutPreset = entries.firstOrNull { it.minutes == minutes } ?: FIVE
+        /** Old widgets and history still mention 10 minutes; those starts now open the 5 minute plan. */
+        fun ofMinutes(minutes: Int): WorkoutPreset? = when (minutes) {
+            5, 10 -> FIVE
+            else -> null
+        }
     }
 }
 

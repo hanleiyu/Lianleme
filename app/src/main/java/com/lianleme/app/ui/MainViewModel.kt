@@ -2,7 +2,11 @@ package com.lianleme.app.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lianleme.app.data.BackupCounts
+import com.lianleme.app.data.BackupException
+import com.lianleme.app.data.BackupStore
 import com.lianleme.app.data.Overview
+import com.lianleme.app.data.ParsedBackup
 import com.lianleme.app.data.Settings
 import com.lianleme.app.data.SettingsStore
 import com.lianleme.app.data.TrainingRepository
@@ -45,6 +49,7 @@ class MainViewModel(
     private val settingsStore: SettingsStore,
     private val appScope: CoroutineScope,
     private val generator: WorkoutGenerator = WorkoutGenerator(),
+    private val backup: BackupStore? = null,
 ) : ViewModel() {
     val state: StateFlow<AppState?> =
         combine(repository.overview, repository.exercises, settingsStore.settings, ::AppState)
@@ -207,4 +212,26 @@ class MainViewModel(
     }
 
     fun saveSettings(settings: Settings) = launchAndCelebrate { settingsStore.save(settings) }
+
+    val workoutInProgress: Boolean get() = activeWorkout != null
+
+    suspend fun exportBackup(): String = backup?.exportJson() ?: throw BackupException("备份功能不可用")
+
+    fun parseBackup(bytes: ByteArray): ParsedBackup =
+        backup?.parse(bytes) ?: throw BackupException("备份功能不可用")
+
+    suspend fun currentBackupCounts(): BackupCounts =
+        backup?.currentCounts() ?: BackupCounts(0, 0, 0, 0)
+
+    suspend fun restoreBackup(parsed: ParsedBackup) {
+        if (workoutInProgress) throw BackupException("训练进行中，暂时不能恢复")
+        val store = backup ?: throw BackupException("备份功能不可用")
+        store.restore(parsed)
+        preview.value = null
+        selection.value = emptyList()
+        equipmentConflict.value = null
+        feelPrompt.value = null
+        celebrations.value = emptyList()
+        repository.refreshToday()
+    }
 }

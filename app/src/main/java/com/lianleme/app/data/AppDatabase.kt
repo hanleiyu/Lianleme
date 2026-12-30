@@ -78,6 +78,60 @@ interface TrainingDao {
 
     @Upsert
     suspend fun saveLevels(levels: List<AchievementLevelEntity>)
+
+    @Query("SELECT * FROM workout_session ORDER BY id")
+    suspend fun allSessions(): List<SessionEntity>
+
+    @Query("SELECT * FROM session_exercise ORDER BY sessionId, position")
+    suspend fun allSessionExercises(): List<SessionExerciseEntity>
+
+    @Query("SELECT * FROM exercise_progress")
+    suspend fun allProgress(): List<ProgressEntity>
+
+    @Query("SELECT * FROM exercise_graduation")
+    suspend fun allGraduations(): List<GraduationEntity>
+
+    @Query("SELECT * FROM swim_check_in ORDER BY id")
+    suspend fun allSwims(): List<SwimEntity>
+
+    @Query("SELECT * FROM achievement_level")
+    suspend fun allLevels(): List<AchievementLevelEntity>
+
+    @Insert
+    suspend fun insertSessions(sessions: List<SessionEntity>)
+
+    @Insert
+    suspend fun insertSessionExercises(rows: List<SessionExerciseEntity>)
+
+    @Insert
+    suspend fun insertProgress(rows: List<ProgressEntity>)
+
+    @Insert
+    suspend fun insertGraduations(rows: List<GraduationEntity>)
+
+    @Insert
+    suspend fun insertSwims(rows: List<SwimEntity>)
+
+    @Insert
+    suspend fun insertLevels(rows: List<AchievementLevelEntity>)
+
+    @Query("DELETE FROM session_exercise")
+    suspend fun clearSessionExercises()
+
+    @Query("DELETE FROM workout_session")
+    suspend fun clearSessions()
+
+    @Query("DELETE FROM exercise_progress")
+    suspend fun clearProgress()
+
+    @Query("DELETE FROM exercise_graduation")
+    suspend fun clearGraduations()
+
+    @Query("DELETE FROM swim_check_in")
+    suspend fun clearSwims()
+
+    @Query("DELETE FROM achievement_level")
+    suspend fun clearLevels()
 }
 
 @Database(

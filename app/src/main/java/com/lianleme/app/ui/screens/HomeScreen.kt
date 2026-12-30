@@ -1,5 +1,7 @@
 package com.lianleme.app.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,14 +22,18 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -37,6 +43,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lianleme.app.R
+import com.lianleme.app.data.BackupCounts
+import com.lianleme.app.data.BackupException
+import com.lianleme.app.data.ParsedBackup
 import com.lianleme.app.data.Settings
 import com.lianleme.app.data.SettingsStore
 import com.lianleme.app.domain.Equipment
@@ -60,6 +69,10 @@ import com.lianleme.app.ui.VSpace
 import com.lianleme.app.ui.icon
 import com.lianleme.app.ui.rowClick
 import com.lianleme.app.ui.theme.Palette
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun HomeScreen(
@@ -69,6 +82,11 @@ fun HomeScreen(
     onSwim: () -> Unit,
     onUndoSwim: () -> Unit,
     onSaveSettings: (Settings) -> Unit,
+    workoutInProgress: Boolean = false,
+    onExportBackup: suspend () -> String = { "" },
+    onParseBackup: (ByteArray) -> ParsedBackup = { throw BackupException("备份功能不可用") },
+    onCurrentBackupCounts: suspend () -> BackupCounts = { BackupCounts(0, 0, 0, 0) },
+    onRestoreBackup: suspend (ParsedBackup) -> Unit = {},
 ) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
     Column(
@@ -90,7 +108,17 @@ fun HomeScreen(
         VSpace(8.dp)
     }
     if (showSettings) {
-        SettingsDialog(state.settings, state.overview.weightKg, onSaveSettings) { showSettings = false }
+        SettingsDialog(
+            settings = state.settings,
+            weightKg = state.overview.weightKg,
+            workoutInProgress = workoutInProgress,
+            onSave = onSaveSettings,
+            onExportBackup = onExportBackup,
+            onParseBackup = onParseBackup,
+            onCurrentBackupCounts = onCurrentBackupCounts,
+            onRestoreBackup = onRestoreBackup,
+            onDismiss = { showSettings = false },
+        )
     }
 }
 
@@ -125,18 +153,15 @@ private fun StrengthCard(
     SegmentedControl(Equipment.entries.map { it to it.label }, equipment, onEquipment, icon = Equipment::icon)
     VSpace(12.dp)
     AppButton(
-        "10 分钟开练",
-        { onPreset(WorkoutPreset.TEN) },
+        "开始训练 · 5 分钟",
+        { onPreset(WorkoutPreset.FIVE) },
         Modifier.fillMaxWidth(),
         icon = R.drawable.ic_play_arrow,
         height = 60.dp,
         style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
     )
     VSpace(10.dp)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        AppButton("5 分钟保底", { onPreset(WorkoutPreset.FIVE) }, Modifier.weight(1f), ButtonTone.GREEN_TINT)
-        AppButton("自由选动作", onFreePick, Modifier.weight(1f), ButtonTone.GREEN_TINT)
-    }
+    AppButton("自由选动作", onFreePick, Modifier.fillMaxWidth(), ButtonTone.GREEN_TINT)
     state.overview.comebackMessage?.let { message ->
         VSpace(14.dp)
         Surface(
@@ -205,23 +230,78 @@ private fun WeekCount(done: Int, target: Int, color: Color, modifier: Modifier =
 )
 
 @Composable
-private fun SettingsDialog(settings: Settings, weightKg: Double, onSave: (Settings) -> Unit, onDismiss: () -> Unit) {
+private fun SettingsDialog(
+    settings: Settings,
+    weightKg: Double,
+    workoutInProgress: Boolean,
+    onSave: (Settings) -> Unit,
+    onExportBackup: suspend () -> String,
+    onParseBackup: (ByteArray) -> ParsedBackup,
+    onCurrentBackupCounts: suspend () -> BackupCounts,
+    onRestoreBackup: suspend (ParsedBackup) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val range = SettingsStore.TARGET_RANGE
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     // Saved on closing, so stepping past a weight does not count as having used it.
     var pickedKg by rememberSaveable { mutableDoubleStateOf(weightKg) }
+    var weightDirty by rememberSaveable { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf<ParsedBackup?>(null) }
+    var currentCounts by remember { mutableStateOf<BackupCounts?>(null) }
+    LaunchedEffect(weightKg) {
+        if (!weightDirty) pickedKg = weightKg
+    }
     fun stepWeight(by: Double) {
         pickedKg = (pickedKg + by).coerceIn(SettingsStore.WEIGHT_RANGE_KG)
+        weightDirty = true
+    }
+    fun persistWeight() {
+        if (weightDirty && pickedKg != weightKg) onSave(settings.copy(dumbbellWeightKg = pickedKg))
+        weightDirty = false
     }
     fun close() {
-        if (pickedKg != weightKg) onSave(settings.copy(dumbbellWeightKg = pickedKg))
+        persistWeight()
         onDismiss()
+    }
+    val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            try {
+                persistWeight()
+                val json = onExportBackup()
+                context.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
+                    ?: throw BackupException("备份文件无法写入")
+            } catch (failure: Exception) {
+                error = failure.message ?: "备份文件无法写入"
+            }
+        }
+    }
+    val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            try {
+                if (workoutInProgress) throw BackupException("训练进行中，暂时不能恢复")
+                persistWeight()
+                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw BackupException("备份文件无法读取")
+                pending = onParseBackup(bytes)
+                currentCounts = onCurrentBackupCounts()
+            } catch (failure: Exception) {
+                error = (failure as? BackupException)?.message ?: "备份文件无法读取"
+            }
+        }
     }
     AlertDialog(
         onDismissRequest = ::close,
         containerColor = Palette.Card,
         title = { Text("设置", style = MaterialTheme.typography.titleLarge, color = Palette.Ink) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(
+                Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
                 SettingRow("每周力量") {
                     Stepper(
                         "${settings.weeklyDumbbellTarget} 次",
@@ -255,11 +335,89 @@ private fun SettingsDialog(settings: Settings, weightKg: Double, onSave: (Settin
                 SettingRow("跟练震动") {
                     AppSwitch("跟练震动", settings.vibrationOn) { onSave(settings.copy(vibrationOn = it)) }
                 }
+                Text("数据备份与恢复", style = MaterialTheme.typography.titleMedium, color = Palette.Ink, fontWeight = FontWeight.Bold)
+                AppButton("导出 JSON 备份", {
+                    persistWeight()
+                    exportFile.launch("lianleme-backup-${LocalDate.now()}.json")
+                }, Modifier.fillMaxWidth())
+                AppButton("从备份恢复", {
+                    if (workoutInProgress) error = "训练进行中，暂时不能恢复"
+                    else importFile.launch(arrayOf("application/json", "text/plain", "*/*"))
+                }, Modifier.fillMaxWidth(), ButtonTone.GREEN_TINT)
+                error?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = Palette.Ink, fontWeight = FontWeight.Bold) }
             }
         },
         confirmButton = { AppButton("好了", ::close, Modifier.widthIn(min = 96.dp), height = 46.dp) },
     )
+    pending?.let { backup ->
+        val current = currentCounts ?: BackupCounts(0, 0, 0, 0)
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            containerColor = Palette.Card,
+            title = { Text("从备份恢复", style = MaterialTheme.typography.titleLarge, color = Palette.Ink) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "备份时间 ${formatBackupTime(backup.exportedAt)}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Palette.Ink,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    CountHeader()
+                    CountCompare("力量训练", current.strengthSessions, backup.counts.strengthSessions)
+                    CountCompare("游泳记录", current.swimCheckIns, backup.counts.swimCheckIns)
+                    CountCompare("动作进度", current.exerciseProgress, backup.counts.exerciseProgress)
+                    CountCompare("成就", current.achievements, backup.counts.achievements)
+                    Text(
+                        "将覆盖当前的训练记录、成就和设置。",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Palette.Ink,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            },
+            dismissButton = { AppButton("取消", { pending = null }, tone = ButtonTone.OUTLINE, height = 46.dp) },
+            confirmButton = {
+                AppButton("确认覆盖", {
+                    scope.launch {
+                        try {
+                            onRestoreBackup(backup)
+                            weightDirty = false
+                            pickedKg = backup.settings.dumbbellWeightKg ?: weightKg
+                            pending = null
+                        } catch (failure: Exception) {
+                            pending = null
+                            error = failure.message ?: "备份内容不完整或已损坏"
+                        }
+                    }
+                }, height = 46.dp)
+            },
+        )
+    }
 }
+
+@Composable
+private fun CountHeader() {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("数据", style = MaterialTheme.typography.bodyLarge, color = Palette.Ink, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text("当前", style = MaterialTheme.typography.bodyLarge, color = Palette.Ink, fontWeight = FontWeight.Bold)
+        Text("  备份文件", style = MaterialTheme.typography.bodyLarge, color = Palette.Ink, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun CountCompare(label: String, current: Int, backup: Int) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = Palette.Ink, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text("$current", style = MaterialTheme.typography.bodyLarge, color = Palette.Ink, fontWeight = FontWeight.Bold)
+        Text("  $backup", style = MaterialTheme.typography.bodyLarge, color = Palette.Ink, fontWeight = FontWeight.Bold)
+    }
+}
+
+private fun formatBackupTime(exportedAt: String): String =
+    runCatching {
+        OffsetDateTime.parse(exportedAt).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+    }.getOrDefault(exportedAt)
 
 @Composable
 private fun AppSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) = Switch(
@@ -272,7 +430,7 @@ private fun AppSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Un
 @Composable
 private fun SettingRow(label: String, control: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = Palette.Ink, modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = Palette.Ink, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         control()
     }
 }

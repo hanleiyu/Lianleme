@@ -22,7 +22,9 @@ import com.lianleme.app.ui.theme.LianlemeTheme
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels {
         viewModelFactory {
-            initializer { MainViewModel(container.repository, container.settings, container.scope) }
+            initializer {
+                MainViewModel(container.repository, container.settings, container.scope, backup = container.backup)
+            }
         }
     }
     private var launchPreset by mutableStateOf<WorkoutPreset?>(null)
@@ -62,14 +64,13 @@ class MainActivity : ComponentActivity() {
             .setAction(Intent.ACTION_VIEW)
             .setData("lianleme://workout/${preset.minutes}".toUri())
 
-        /** Accepts `lianleme://workout/5` and `lianleme://workout/10`. */
+        /** Accepts `lianleme://workout/5`. Legacy `lianleme://workout/10` also starts 5 minutes. */
         fun presetFrom(intent: Intent?): WorkoutPreset? {
             val uri = intent?.data ?: return null
             // Reopening from Recents replays the last widget intent.
             if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
             if (uri.scheme != "lianleme" || uri.host != "workout") return null
-            val minutes = uri.lastPathSegment?.toIntOrNull()
-            return WorkoutPreset.entries.firstOrNull { it.minutes == minutes }
+            return uri.lastPathSegment?.toIntOrNull()?.let(WorkoutPreset::ofMinutes)
         }
     }
 }

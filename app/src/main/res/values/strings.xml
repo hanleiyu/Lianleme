@@ -3,8 +3,7 @@
     <string name="app_name">练了么</string>
     <string name="widget_strength_label">力量</string>
     <string name="widget_swim_label">游泳</string>
-    <string name="widget_five">5 分钟</string>
-    <string name="widget_ten">10 分钟</string>
+    <string name="widget_five">练 5 分钟</string>
     <string name="widget_swim">游了</string>
     <string name="widget_week_swim">本周游泳</string>
     <string name="widget_day_0">一</string>

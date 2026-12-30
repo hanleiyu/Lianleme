@@ -146,6 +146,11 @@ fun AppRoot(viewModel: MainViewModel, launchPreset: WorkoutPreset?, onLaunchPres
                     onSwim = viewModel::addSwim,
                     onUndoSwim = viewModel::undoSwim,
                     onSaveSettings = viewModel::saveSettings,
+                    workoutInProgress = viewModel.workoutInProgress,
+                    onExportBackup = viewModel::exportBackup,
+                    onParseBackup = viewModel::parseBackup,
+                    onCurrentBackupCounts = viewModel::currentBackupCounts,
+                    onRestoreBackup = viewModel::restoreBackup,
                 )
             }
             screen(insets, Tab.LIBRARY.route) {

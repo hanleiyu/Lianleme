@@ -20,6 +20,8 @@ data class WidgetContent(val overview: Overview, val settings: Settings)
 
 /** Minimum size in dp at which each layout is used, smallest first. */
 enum class WidgetSize(val minWidthDp: Int, val minHeightDp: Int, @param:LayoutRes val layout: Int) {
+    /** One row tall. Listed first so a short widget never falls through to COMPACT. */
+    ROW(220, 40, R.layout.widget_row),
     COMPACT(100, 100, R.layout.widget_compact),
 
     /** Four cells on a five-column launcher: the icons alone name the two counts. */
@@ -53,7 +55,7 @@ object WidgetRenderer {
                 setTextViewText(R.id.dumbbell_count, highlighted("本周 ", dumbbell, context.getColor(R.color.green)))
                 setTextViewText(R.id.swim_count, "泳 $swim")
             }
-            WidgetSize.NARROW -> {
+            WidgetSize.ROW, WidgetSize.NARROW -> {
                 setTextViewText(R.id.dumbbell_count, dumbbell)
                 setTextViewText(R.id.swim_count, swim)
                 setContentDescription(R.id.dumbbell_count, "力量 $dumbbell")
@@ -82,7 +84,6 @@ object WidgetRenderer {
     private fun RemoteViews.bindClicks(context: Context) {
         setOnClickPendingIntent(android.R.id.background, activity(context, MainActivity.openIntent(context)))
         setOnClickPendingIntent(R.id.start_five, activity(context, MainActivity.workoutIntent(context, WorkoutPreset.FIVE)))
-        setOnClickPendingIntent(R.id.start_ten, activity(context, MainActivity.workoutIntent(context, WorkoutPreset.TEN)))
         setOnClickPendingIntent(R.id.swim_button, WidgetSwimReceiver.pendingIntent(context))
     }
 

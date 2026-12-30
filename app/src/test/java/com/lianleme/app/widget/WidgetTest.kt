@@ -53,11 +53,11 @@ class WidgetTest {
         WidgetContent(repository.overview.first(), Settings())
     }
 
-    private fun inflate(size: WidgetSize, widthDp: Int, heightDp: Int): View {
+    private fun inflate(size: WidgetSize, widthDp: Int, heightDp: Int, content: WidgetContent = seededContent()): View {
         val density = context.resources.displayMetrics.density
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val host = FrameLayout(activity)
-        val view = WidgetRenderer.render(context, seededContent(), size).apply(activity, host)
+        val view = WidgetRenderer.render(context, content, size).apply(activity, host)
         host.setBackgroundColor(Color.rgb(205, 215, 205))
         host.addView(view, FrameLayout.LayoutParams((widthDp * density).toInt(), (heightDp * density).toInt()))
         activity.setContentView(host)
@@ -67,9 +67,20 @@ class WidgetTest {
 
     private fun View.text(id: Int) = findViewById<TextView>(id).text.toString()
 
+    private fun wording(view: View): List<String> = when (view) {
+        is ViewGroup -> view.children.flatMap(::wording).toList()
+        else -> listOfNotNull((view as? TextView)?.text?.toString())
+    }
+
+    private fun View.swimButtons(): Int = when (this) {
+        is ViewGroup -> children.sumOf { it.swimButtons() } + if (id == R.id.swim_button) 1 else 0
+        else -> if (id == R.id.swim_button) 1 else 0
+    }
+
     @Test
     fun `each size renders its counts and all three actions`() {
         val sizes = mapOf(
+            WidgetSize.ROW to (320 to 64),
             WidgetSize.COMPACT to (160 to 160),
             WidgetSize.NARROW to (270 to 160),
             WidgetSize.STANDARD to (340 to 160),
@@ -79,11 +90,14 @@ class WidgetTest {
             val view = inflate(size, dp.first, dp.second)
             assertTrue(view.text(R.id.dumbbell_count).endsWith("2/3"))
             assertTrue(view.text(R.id.swim_count).endsWith("1/1"))
-            assertEquals("5 分钟", view.text(R.id.start_five))
-            assertEquals("10 分钟", view.text(R.id.start_ten))
+            assertEquals("练 5 分钟", view.text(R.id.start_five))
             assertEquals("游了", view.text(R.id.swim_button))
-            listOf(R.id.start_five, R.id.start_ten, R.id.swim_button).forEach {
+            assertTrue(wording(view).none { it == "10 分钟" || it == "5 分钟" })
+            listOf(R.id.start_five, R.id.swim_button).forEach {
                 assertTrue(view.findViewById<View>(it).hasOnClickListeners())
+            }
+            if (size == WidgetSize.EXPANDED) {
+                assertEquals(1, view.findViewById<ViewGroup>(android.R.id.background).swimButtons())
             }
             view.captureRoboImage("build/outputs/roborazzi/widget_${size.name.lowercase()}.png")
         }
@@ -97,6 +111,7 @@ class WidgetTest {
         } + listOfNotNull(view.contentDescription?.toString())
 
         val expected = mapOf(
+            WidgetSize.ROW to listOf("力量 2/3"),
             WidgetSize.COMPACT to listOf("本周 2/3"),
             WidgetSize.NARROW to listOf("力量 2/3"),
             WidgetSize.STANDARD to listOf("力量 2/3"),
@@ -113,7 +128,7 @@ class WidgetTest {
     fun `smallest supported sizes keep every control readable`() {
         WidgetSize.entries.forEach { size ->
             val view = inflate(size, size.minWidthDp + 10, size.minHeightDp + 10)
-            listOf(R.id.start_five, R.id.start_ten, R.id.swim_button, R.id.swim_count, R.id.dumbbell_count).forEach {
+            listOf(R.id.start_five, R.id.swim_button, R.id.swim_count, R.id.dumbbell_count).forEach {
                 val label = view.findViewById<TextView>(it)
                 assertTrue("$size ${label.text}", label.height >= label.paint.textSize)
                 assertTrue("$size ${label.text}", label.paint.measureText(label.text.toString()) <= label.width)
@@ -133,6 +148,33 @@ class WidgetTest {
         assertEquals(WidgetSize.NARROW, WidgetSize.fitting(270, 200))
         assertEquals(WidgetSize.EXPANDED, WidgetSize.fitting(340, 270))
         assertEquals(WidgetSize.COMPACT, WidgetSize.fitting(155, 270))
+        assertEquals(WidgetSize.ROW, WidgetSize.fitting(250, 56))
+        assertEquals(WidgetSize.ROW, WidgetSize.fitting(320, 64))
+        assertEquals(WidgetSize.ROW, WidgetSize.fitting(240, 48))
+        assertEquals(WidgetSize.ROW, WidgetSize.fitting(340, 99))
+        assertEquals(WidgetSize.COMPACT, WidgetSize.fitting(240, 100))
+        assertEquals(WidgetSize.NARROW, WidgetSize.fitting(250, 100))
+        assertEquals(WidgetSize.STANDARD, WidgetSize.fitting(280, 100))
+        assertEquals(WidgetSize.EXPANDED, WidgetSize.fitting(250, 232))
+    }
+
+    @Test
+    fun `one row layout shows strength and swim counts with the two actions`() {
+        val content = seededContent().copy(settings = Settings(weeklySwimTarget = 2))
+        listOf(250 to 56, 320 to 64, 240 to 48).forEach { (width, height) ->
+            assertEquals("$width x $height", WidgetSize.ROW, WidgetSize.fitting(width, height))
+            val view = inflate(WidgetSize.ROW, width, height, content)
+            assertEquals("2/3", view.text(R.id.dumbbell_count))
+            assertEquals("1/2", view.text(R.id.swim_count))
+            assertEquals("力量 2/3", view.findViewById<TextView>(R.id.dumbbell_count).contentDescription)
+            assertEquals("游泳 1/2", view.findViewById<TextView>(R.id.swim_count).contentDescription)
+            assertEquals("练 5 分钟", view.text(R.id.start_five))
+            assertEquals("游了", view.text(R.id.swim_button))
+            listOf(android.R.id.background, R.id.start_five, R.id.swim_button).forEach {
+                assertTrue("$width x $height $it", view.findViewById<View>(it).hasOnClickListeners())
+            }
+            view.captureRoboImage("build/outputs/roborazzi/widget_row_${width}x${height}.png")
+        }
     }
 
     @Test
@@ -179,7 +221,7 @@ class WidgetTest {
     @Test
     fun `deep links map to presets`() {
         assertEquals(WorkoutPreset.FIVE, MainActivity.presetFrom(MainActivity.workoutIntent(context, WorkoutPreset.FIVE)))
-        assertEquals(WorkoutPreset.TEN, MainActivity.presetFrom(Intent(Intent.ACTION_VIEW, Uri.parse("lianleme://workout/10"))))
+        assertEquals(WorkoutPreset.FIVE, MainActivity.presetFrom(Intent(Intent.ACTION_VIEW, Uri.parse("lianleme://workout/10"))))
         assertNull(MainActivity.presetFrom(Intent(Intent.ACTION_VIEW, Uri.parse("lianleme://workout/7"))))
         assertNull(MainActivity.presetFrom(MainActivity.openIntent(context)))
         val fromRecents = MainActivity.workoutIntent(context, WorkoutPreset.FIVE)

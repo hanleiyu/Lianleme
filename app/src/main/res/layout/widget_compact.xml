@@ -40,22 +40,10 @@
         <TextView
             android:id="@+id/start_five"
             style="@style/WidgetButton"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/widget_button_tint"
-            android:text="@string/widget_five"
-            android:textColor="@color/green_deep" />
-
-        <TextView
-            android:id="@+id/start_ten"
-            style="@style/WidgetButton"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1.15"
-            android:layout_marginStart="6dp"
             android:background="@drawable/widget_button_green"
-            android:text="@string/widget_ten"
+            android:text="@string/widget_five"
             android:textColor="@android:color/white" />
     </LinearLayout>
 
@@ -80,8 +68,8 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1.2"
-            android:background="@drawable/widget_button_blue"
+            android:background="@drawable/widget_button_blue_tint"
             android:text="@string/widget_swim"
-            android:textColor="@android:color/white" />
+            android:textColor="@color/blue_deep" />
     </LinearLayout>
 </LinearLayout>

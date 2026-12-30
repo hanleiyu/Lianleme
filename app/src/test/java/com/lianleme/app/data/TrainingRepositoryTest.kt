@@ -93,7 +93,7 @@ class TrainingRepositoryTest {
 
     @Test
     fun `two rounds are stored as two sets of each exercise`() = runTest {
-        complete(plan.copy(rounds = 2, preset = WorkoutPreset.TEN))
+        complete(plan.copy(rounds = 2, preset = null), activeMillis = 600_000)
         assertEquals(2, progress("goblet_squat").completedSetsCount)
         assertEquals(listOf(2, 2, 2, 2), overview().history.single().exercises.map { it.sets })
         assertEquals(10, overview().history.single().minutes)

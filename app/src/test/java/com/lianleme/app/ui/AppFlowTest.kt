@@ -290,7 +290,7 @@ class AppFlowTest {
         waitFor { runBlocking { settings.settings.first().equipment } == Equipment.BAND }
         shot("01g_home_band")
 
-        tap("5 分钟保底")
+        tap("开始训练 · 5 分钟")
         waitForText("今日跟练 · 5 分钟")
         fun assertBandsOnly() = assertTrue(
             viewModel.preview.value!!.plan.exerciseIds.all { ExerciseCatalog[it].equipment == Equipment.BAND },
@@ -436,7 +436,7 @@ class AppFlowTest {
 
         assertTrue(bounds("练了么").top >= statusBar)
         assertTrue(bounds("成就").bottom <= bottomLimit)
-        tap("5 分钟保底")
+        tap("开始训练 · 5 分钟")
         waitForText("开始跟练")
         assertTrue(bounds("换一套").top >= statusBar)
         assertTrue(bounds("开始跟练").bottom <= bottomLimit)
@@ -467,7 +467,7 @@ class AppFlowTest {
     fun `guided workout from preview to extra round`() {
         launch()
         val before = overview().week.dumbbellCount
-        tap("5 分钟保底")
+        tap("开始训练 · 5 分钟")
         waitForText("今日跟练 · 5 分钟")
         shot("04_preview")
         val original = viewModel.preview.value!!.plan
@@ -516,7 +516,7 @@ class AppFlowTest {
     @Test
     fun `leaving early keeps finished sets and skipping everything saves nothing`() {
         launch(seeded = false)
-        tap("5 分钟保底")
+        tap("开始训练 · 5 分钟")
         waitForText("开始跟练")
         tap("开始跟练")
         waitForText("准备开始")
@@ -532,8 +532,8 @@ class AppFlowTest {
         waitForText("本周进度")
         assertEquals(1, overview().history.single().exercises.size)
 
-        tap("10 分钟开练")
-        waitForText("今日跟练 · 10 分钟")
+        tap("开始训练 · 5 分钟")
+        waitForText("今日跟练 · 5 分钟")
         tap("开始跟练")
         waitForText("准备开始")
         repeat(20) { if (rule.onAllNodesWithText("跳过").fetchSemanticsNodes().isNotEmpty()) tap("跳过") }
@@ -673,6 +673,9 @@ class AppFlowTest {
         rule.onNodeWithText("每周力量").assertIsDisplayed()
         rule.onNodeWithContentDescription("减少每周力量次数").assertIsDisplayed()
         waitForText("4 次")
+        rule.onNodeWithText("数据备份与恢复").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("导出 JSON 备份").assertIsDisplayed()
+        rule.onNodeWithText("从备份恢复").assertIsDisplayed()
         shot("01d_settings")
         tap("好了")
         waitForText("0/4")
@@ -681,8 +684,8 @@ class AppFlowTest {
     @Test
     fun `widget link opens the preview but never interrupts a workout`() {
         launch(seeded = false)
-        launchPreset = WorkoutPreset.TEN
-        waitForText("今日跟练 · 10 分钟")
+        launchPreset = WorkoutPreset.FIVE
+        waitForText("今日跟练 · 5 分钟")
         tap("开始跟练")
         waitForText("准备开始")
         launchPreset = WorkoutPreset.FIVE

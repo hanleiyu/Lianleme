@@ -38,11 +38,11 @@ fun temporarySettings(scope: CoroutineScope): SettingsStore {
 
 /** A few weeks of plausible history ending on [end], with levels already collected. */
 suspend fun TrainingRepository.seedHistory(clock: FakeClock, end: LocalDate) {
-    suspend fun workout(daysAgo: Long, feel: Feel?, minutes: WorkoutPreset, vararg ids: String) {
+    suspend fun workout(daysAgo: Long, feel: Feel?, rounds: Int, minutes: Int, vararg ids: String) {
         clock.date = end.minusDays(daysAgo)
-        val plan = WorkoutPlan(ids.toList(), minutes.rounds, minutes)
+        val plan = WorkoutPlan(ids.toList(), rounds, if (rounds == 1) WorkoutPreset.FIVE else null)
         val steps = plan.steps(exercises.first())
-        val id = saveWorkout(plan, steps, steps.indices.toList(), 1)!!
+        val id = saveWorkout(plan, steps, steps.indices.toList(), minutes * 60_000L)!!
         feel?.let { rateSession(id, it) }
     }
 
@@ -54,13 +54,13 @@ suspend fun TrainingRepository.seedHistory(clock: FakeClock, end: LocalDate) {
     listOf<Long>(80, 73, 66, 59, 52, 45, 38, 31, 24, 17, 10).forEach { swim(it) }
     setDuration("shoulder_press", 60)
     repeat(3) {
-        workout(20L - it, Feel.EASY, WorkoutPreset.TEN, "shoulder_press", "goblet_squat", "reverse_fly", "wood_chopper")
+        workout(20L - it, Feel.EASY, 2, 10, "shoulder_press", "goblet_squat", "reverse_fly", "wood_chopper")
     }
     setDuration("shoulder_press", 45)
-    workout(9, Feel.TIRED, WorkoutPreset.TEN, "reverse_lunge", "dumbbell_curl", "calf_raise", "front_raise", "dumbbell_halo")
-    workout(4, Feel.EASY, WorkoutPreset.FIVE, "lateral_raise", "sumo_squat", "hammer_curl", "standing_twist")
+    workout(9, Feel.TIRED, 2, 10, "reverse_lunge", "dumbbell_curl", "calf_raise", "front_raise", "dumbbell_halo")
+    workout(4, Feel.EASY, 1, 5, "lateral_raise", "sumo_squat", "hammer_curl", "standing_twist")
     swim(2)
-    workout(1, Feel.EASY, WorkoutPreset.TEN, "lateral_raise", "romanian_deadlift", "dumbbell_curl", "side_bend")
+    workout(1, Feel.EASY, 2, 10, "lateral_raise", "romanian_deadlift", "dumbbell_curl", "side_bend")
     clock.date = end
     refreshToday()
     collectUnlocks()

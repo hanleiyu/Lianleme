@@ -1,7 +1,7 @@
 # 练了么 (Lianleme)
 
 A personal Android app for training at home with dumbbells or a flat resistance band and logging swims.
-It has guided 5 and 10 minute workouts, a library of 26 dumbbell and 18 band exercises, long-term
+It has a guided 5 minute workout, a library of 26 dumbbell and 18 band exercises, long-term
 progress and a resizable home screen widget.
 Data is stored on the phone: no account, no network permission, no notifications. Android system backup
 is left on so that history can move to a new phone.
@@ -72,7 +72,7 @@ Everything is under `app/src/main/java/com/lianleme/app/`.
 | Package | Contents |
 | --- | --- |
 | `domain` | Pure Kotlin rules: catalog, generator, workout engine, adaptive durations, achievements, week summary |
-| `data` | Room database, settings store, and `TrainingRepository`, the only writer of training data |
+| `data` | Room database, settings store, JSON backup, and `TrainingRepository`, the only writer of training data |
 | `workout` | Workout view model, sound cues and vibration |
 | `ui` | Compose screens, theme, frame loader and the drawn placeholder figure |
 | `widget` | Widget provider, renderer and the swim check-in receiver |
@@ -102,12 +102,14 @@ otherwise an update cannot open existing training history.
 
 ## Widget
 
-One provider picks its layout from the size the launcher reports: 2x2, 4x2 or 4x3.
-A narrow 4x2, as on five-column launchers, drops the words beside the count icons. It uses
-`RemoteViews` directly so that updates are pushed as soon as training data changes, without going
-through a scheduled worker.
+One provider picks its layout from the size the launcher reports: 4x1, 2x2, 4x2 or 4x3.
+A 4x1 row stacks the two weekly counts beside the two action buttons. A narrow 4x2, as on
+five-column launchers, drops the words beside the count icons. It uses `RemoteViews` directly so
+that updates are pushed as soon as training data changes, without going through a scheduled worker.
 
-Workout buttons open `lianleme://workout/5` and `lianleme://workout/10`.
+The start button opens `lianleme://workout/5`. Older widgets that still open `lianleme://workout/10`
+start the same 5 minute preview. Settings can export and restore a JSON backup of every Room table
+and preference.
 
 ## Credits
 

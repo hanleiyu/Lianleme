@@ -16,8 +16,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * One resizable widget with three layouts. It renders RemoteViews directly instead of using
- * Glance, whose WorkManager-backed sessions get delayed by aggressive battery management.
+ * One resizable widget with layouts for 4x1, 2x2, 4x2 and 4x3. It renders RemoteViews directly
+ * instead of using Glance, whose WorkManager-backed sessions get delayed by aggressive battery
+ * management.
  */
 class TrainingWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =

@@ -88,25 +88,14 @@
         android:baselineAligned="false">
 
         <TextView
-            android:id="@+id/start_ten"
-            style="@style/WidgetButton"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1.35"
-            android:background="@drawable/widget_button_green"
-            android:text="@string/widget_ten"
-            android:textColor="@android:color/white" />
-
-        <TextView
             android:id="@+id/start_five"
             style="@style/WidgetButton"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/widget_button_tint"
+            android:background="@drawable/widget_button_green"
             android:text="@string/widget_five"
-            android:textColor="@color/green_deep" />
+            android:textColor="@android:color/white" />
 
         <TextView
             android:id="@+id/swim_button"
