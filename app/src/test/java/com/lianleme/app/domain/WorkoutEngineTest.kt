@@ -92,4 +92,37 @@ class WorkoutEngineTest {
         assertFalse(run(working, 19_000).first.isSecondSide)
         assertTrue(run(working, 21_000).first.isSecondSide)
     }
+
+    @Test
+    fun `the demonstration mirrors only the second side of a unilateral set`() {
+        val plan = listOf(
+            WorkoutStep("reverse_lunge", 40, switchSides = true),
+            WorkoutStep("split_squat", 40, switchSides = true),
+            WorkoutStep("lateral_raise", 40, switchSides = false),
+        )
+        val prepare = WorkoutEngine.start(plan)
+        assertFalse(prepare.mirrorDemonstration)
+
+        val firstSide = run(prepare, 5_000).first
+        assertEquals(Phase.WORK, firstSide.phase)
+        assertFalse(firstSide.mirrorDemonstration)
+        assertFalse(run(firstSide, 19_000).first.mirrorDemonstration)
+
+        val secondSide = run(firstSide, 21_000).first
+        assertTrue(secondSide.mirrorDemonstration)
+        val paused = WorkoutEngine.togglePause(secondSide)
+        assertTrue(paused.mirrorDemonstration)
+
+        val rest = run(firstSide, 40_000).first
+        assertEquals(Phase.REST, rest.phase)
+        assertFalse(rest.mirrorDemonstration)
+
+        val nextFirstSide = run(rest, 15_000).first
+        assertEquals(Phase.WORK to "split_squat", nextFirstSide.phase to nextFirstSide.step.exerciseId)
+        assertFalse(nextFirstSide.mirrorDemonstration)
+
+        val bilateral = run(run(nextFirstSide, 40_000).first, 15_000).first
+        assertEquals(Phase.WORK to "lateral_raise", bilateral.phase to bilateral.step.exerciseId)
+        assertFalse(run(bilateral, 30_000).first.mirrorDemonstration)
+    }
 }

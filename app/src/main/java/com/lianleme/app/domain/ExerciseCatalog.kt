@@ -67,7 +67,7 @@ object ExerciseCatalog {
         band("band_overhead_side_bend", "过头拉带侧屈", CORE, "双手拉紧带子，手臂伸直举过头顶", "带子别松，向一侧弯腰再拉回", GRIP_WIDTH, true),
     )
 
-    val all: List<ExerciseInfo> = dumbbells + bands
+    val all: List<ExerciseInfo> = (dumbbells + bands).map { it.copy(tempo = tempoFor(it.id)) }
 
     private val byId = all.associateBy { it.id }
 
@@ -76,6 +76,18 @@ object ExerciseCatalog {
     fun find(id: String?): ExerciseInfo? = byId[id]
 
     fun of(equipment: Equipment): List<ExerciseInfo> = all.filter { it.equipment == equipment }
+
+    private fun tempoFor(id: String): ExerciseTempo = when (id) {
+        "calf_raise", "dumbbell_shrug", "band_pull_apart",
+        "band_external_rotation", "standing_twist", "band_standing_twist",
+        -> ExerciseTempo.SHORT
+        "goblet_squat", "dumbbell_squat", "sumo_squat", "reverse_lunge", "split_squat",
+        "lateral_lunge", "romanian_deadlift", "dumbbell_thruster", "band_squat", "band_rdl",
+        "band_good_morning", "band_split_squat",
+        -> ExerciseTempo.LOWER
+        "single_leg_deadlift", "dumbbell_halo" -> ExerciseTempo.BALANCE
+        else -> ExerciseTempo.STANDARD
+    }
 
     private fun band(
         id: String,

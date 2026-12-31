@@ -20,7 +20,13 @@ data class WidgetContent(val overview: Overview, val settings: Settings)
 
 /** Minimum size in dp at which each layout is used, smallest first. */
 enum class WidgetSize(val minWidthDp: Int, val minHeightDp: Int, @param:LayoutRes val layout: Int) {
-    /** One row tall. Listed first so a short widget never falls through to COMPACT. */
+    /** 1x1: the two count pills are the only controls. Listed first so a tiny widget stays mini. */
+    MINI(40, 40, R.layout.widget_mini_compact),
+
+    /** 2x1: the same pills, with 力量 / 游泳 labels beside the counts. */
+    MINI_WIDE(100, 40, R.layout.widget_mini),
+
+    /** One row tall. Listed before COMPACT so a short widget never falls through to the square layout. */
     ROW(220, 40, R.layout.widget_row),
     COMPACT(100, 100, R.layout.widget_compact),
 
@@ -31,7 +37,7 @@ enum class WidgetSize(val minWidthDp: Int, val minHeightDp: Int, @param:LayoutRe
 
     companion object {
         fun fitting(widthDp: Int, heightDp: Int): WidgetSize =
-            entries.lastOrNull { widthDp >= it.minWidthDp && heightDp >= it.minHeightDp } ?: COMPACT
+            entries.lastOrNull { widthDp >= it.minWidthDp && heightDp >= it.minHeightDp } ?: MINI
     }
 }
 
@@ -55,11 +61,15 @@ object WidgetRenderer {
                 setTextViewText(R.id.dumbbell_count, highlighted("本周 ", dumbbell, context.getColor(R.color.green)))
                 setTextViewText(R.id.swim_count, "泳 $swim")
             }
-            WidgetSize.ROW, WidgetSize.NARROW -> {
+            WidgetSize.MINI, WidgetSize.ROW, WidgetSize.NARROW -> {
                 setTextViewText(R.id.dumbbell_count, dumbbell)
                 setTextViewText(R.id.swim_count, swim)
                 setContentDescription(R.id.dumbbell_count, "力量 $dumbbell")
                 setContentDescription(R.id.swim_count, "游泳 $swim")
+            }
+            WidgetSize.MINI_WIDE -> {
+                setTextViewText(R.id.dumbbell_count, "力量 $dumbbell")
+                setTextViewText(R.id.swim_count, "游泳 $swim")
             }
             WidgetSize.STANDARD -> {
                 setTextViewText(R.id.dumbbell_count, "力量 $dumbbell")

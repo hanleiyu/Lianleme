@@ -32,15 +32,18 @@ class ExerciseAnimationTest {
 
     private lateinit var view: View
     private var playing by mutableStateOf(true)
+    private var fastPreview by mutableStateOf(false)
 
-    private fun show(exerciseId: String) {
+    private fun show(exerciseId: String, preview: Boolean = false) {
+        playing = true
+        fastPreview = preview
         runBlocking { ExerciseFrames.load(ApplicationProvider.getApplicationContext(), exerciseId, thumbnail = false) }
         rule.mainClock.autoAdvance = false
         rule.setContent {
             // A pure red backdrop makes any see-through moment obvious.
             view = LocalView.current
             Box(Modifier.background(Color.Red)) {
-                ExerciseAnimation(exerciseId, Modifier.size(150.dp, 200.dp), playing)
+                ExerciseAnimation(exerciseId, Modifier.size(150.dp, 200.dp), playing, fastPreview)
             }
         }
         rule.mainClock.advanceTimeByFrame()
@@ -54,16 +57,32 @@ class ExerciseAnimationTest {
             .also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }.asList()
     }
 
-    /** What is on screen in the middle of each 900 ms slot. */
-    private fun stills(count: Int): List<List<Int>> {
-        rule.mainClock.advanceTimeBy(FRAME_MILLIS / 2L)
-        return List(count) { pixels().also { rule.mainClock.advanceTimeBy(FRAME_MILLIS.toLong()) } }
+    /** Captures the middle of each hold, then steps to the next frame boundary. */
+    private fun stills(holds: List<Int>): List<List<Int>> {
+        var elapsedInHold = 0
+        return holds.map { hold ->
+            val mid = hold / 2
+            rule.mainClock.advanceTimeBy((mid - elapsedInHold).toLong())
+            pixels().also {
+                rule.mainClock.advanceTimeBy((hold - mid).toLong())
+                elapsedInHold = 0
+            }
+        }
     }
 
     @Test
-    fun `two frames alternate every 900 ms`() {
+    fun `two frames alternate on the exercise tempo`() {
         show("lateral_raise")
-        val (a, b, c, d) = stills(4)
+        val (a, b, c, d) = stills(listOf(1800, 1600, 1800, 1600))
+        assertTrue(a != b)
+        assertEquals(a, c)
+        assertEquals(b, d)
+    }
+
+    @Test
+    fun `fast preview still alternates every 900 ms`() {
+        show("lateral_raise", preview = true)
+        val (a, b, c, d) = stills(List(4) { FRAME_MILLIS })
         assertTrue(a != b)
         assertEquals(a, c)
         assertEquals(b, d)
@@ -72,7 +91,7 @@ class ExerciseAnimationTest {
     @Test
     fun `three frames play in order and loop`() {
         show("dumbbell_thruster")
-        val shown = stills(4)
+        val shown = stills(listOf(1900, 2100, 1900, 1900))
         assertEquals(3, shown.take(3).distinct().size)
         assertEquals(shown[0], shown[3])
     }
@@ -80,8 +99,8 @@ class ExerciseAnimationTest {
     @Test
     fun `the backdrop never shows through while frames change`() {
         show("lateral_raise")
-        val wall = stills(2).minOf { Color(it.first()).green }
-        repeat(70) {
+        val wall = stills(listOf(1800, 1600)).minOf { Color(it.first()).green }
+        repeat(90) {
             rule.mainClock.advanceTimeByFrame()
             val corner = Color(pixels().first()).green
             assertTrue("$it: $corner, wall $wall", corner > wall - 0.02f)
@@ -91,10 +110,10 @@ class ExerciseAnimationTest {
     @Test
     fun `pausing during a fade settles on one frame`() {
         show("lateral_raise")
-        val (a, b) = stills(2)
+        val (a, b) = stills(listOf(1800, 1600))
         while (pixels().let { it == a || it == b }) rule.mainClock.advanceTimeByFrame()
         playing = false
-        rule.mainClock.advanceTimeBy(FRAME_MILLIS / 2L)
+        rule.mainClock.advanceTimeBy(800)
         val paused = pixels()
         assertTrue(paused == a || paused == b)
         rule.mainClock.advanceTimeBy(3_000)

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">练了么</string>
+    <string name="widget_mini_label">练了么 · 极简</string>
     <string name="widget_strength_label">力量</string>
     <string name="widget_swim_label">游泳</string>
     <string name="widget_five">练 5 分钟</string>

@@ -174,7 +174,14 @@ fun WorkoutScreen(
 
         Box(Modifier.weight(1f).padding(vertical = 4.dp), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.fillMaxHeight().aspectRatio(3f / 4f, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(24.dp))) {
-                ExerciseAnimation(exercise.id, Modifier.fillMaxSize(), playing = !state.paused)
+                ExerciseAnimation(
+                    exercise.id,
+                    Modifier.fillMaxSize(),
+                    playing = !state.paused,
+                    // Rest already points at the upcoming step, so this is the next-exercise preview.
+                    fastPreview = state.phase == Phase.REST,
+                    mirrored = state.mirrorDemonstration,
+                )
                 phaseLabel(state)?.let {
                     Pill(
                         it,

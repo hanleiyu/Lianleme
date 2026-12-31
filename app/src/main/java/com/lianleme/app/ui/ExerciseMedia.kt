@@ -35,6 +35,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.lianleme.app.R
+import com.lianleme.app.domain.ExerciseCatalog
+import com.lianleme.app.domain.ExerciseTempo
 import com.lianleme.app.ui.figure.FigureCanvas
 import com.lianleme.app.ui.figure.PoseAnimation
 import com.lianleme.app.ui.figure.PoseLibrary
@@ -44,7 +46,27 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 const val FRAME_MILLIS = 900
-private const val FADE_MILLIS = 260
+const val FADE_MILLIS_PREVIEW = 260
+const val FADE_MILLIS_WORKOUT = 420
+
+fun tempoFor(exerciseId: String?): ExerciseTempo =
+    ExerciseCatalog.find(exerciseId)?.tempo ?: ExerciseTempo.STANDARD
+
+/** Preview keeps the original 900 ms beat. Workout holds frame 0 / even frames, then the peak. */
+fun frameHoldMillis(exerciseId: String, frameIndex: Int, frameCount: Int, fastPreview: Boolean): Int {
+    if (fastPreview) return FRAME_MILLIS
+    val tempo = tempoFor(exerciseId)
+    if (frameCount <= 1) return tempo.startMs
+    return if (frameIndex % 2 == 0) tempo.startMs else tempo.peakMs
+}
+
+fun figureHalfCycleMillis(exerciseId: String, fastPreview: Boolean): Int =
+    if (fastPreview) FRAME_MILLIS else tempoFor(exerciseId).figureHalfCycleMs
+
+fun fadeMillis(holdMillis: Int, fastPreview: Boolean): Int {
+    val requested = if (fastPreview) FADE_MILLIS_PREVIEW else FADE_MILLIS_WORKOUT
+    return requested.coerceAtMost((holdMillis - 1).coerceAtLeast(1))
+}
 
 /**
  * Reads `assets/exercises/<exercise_id>/frame_<n>.jpg`. Adding the folder is all an exercise needs;
@@ -98,14 +120,26 @@ private fun rememberFrames(exerciseId: String, thumbnail: Boolean): List<ImageBi
 
 /** Looping 3:4 demonstration: photo frames when installed, otherwise a placeholder. */
 @Composable
-fun ExerciseAnimation(exerciseId: String, modifier: Modifier = Modifier, playing: Boolean = true) = key(exerciseId) {
+fun ExerciseAnimation(
+    exerciseId: String,
+    modifier: Modifier = Modifier,
+    playing: Boolean = true,
+    fastPreview: Boolean = false,
+    mirrored: Boolean = false,
+) = key(exerciseId, fastPreview) {
     val frames = rememberFrames(exerciseId, thumbnail = false)
     when {
         frames == null -> Box(modifier)
-        frames.isEmpty() -> PoseLibrary[exerciseId]?.let { FigureAnimation(it, modifier, playing) } ?: PlaceholderCard(modifier)
-        else -> FrameLoop(frames, modifier, playing)
+        frames.isEmpty() -> PoseLibrary[exerciseId]?.let {
+            FigureAnimation(it, exerciseId, modifier, playing, fastPreview, mirrored)
+        } ?: PlaceholderCard(modifier)
+        else -> FrameLoop(frames, exerciseId, modifier, playing, fastPreview, mirrored)
     }
 }
+
+/** Flip only the demonstration drawing. Labels stay outside this modifier. */
+private fun Modifier.demoMirror(mirrored: Boolean): Modifier =
+    if (mirrored) graphicsLayer { scaleX = -1f } else this
 
 /** False while only the placeholder card can be shown. */
 @Composable
@@ -113,45 +147,66 @@ fun hasDemonstration(exerciseId: String): Boolean =
     PoseLibrary[exerciseId] != null || !rememberFrames(exerciseId, thumbnail = false).isNullOrEmpty()
 
 @Composable
-private fun FrameLoop(frames: List<ImageBitmap>, modifier: Modifier, playing: Boolean) {
+private fun FrameLoop(
+    frames: List<ImageBitmap>,
+    exerciseId: String,
+    modifier: Modifier,
+    playing: Boolean,
+    fastPreview: Boolean,
+    mirrored: Boolean,
+) {
     var index by remember { mutableIntStateOf(0) }
     var previous by remember { mutableIntStateOf(0) }
     val fade = remember { Animatable(1f) }
-    LaunchedEffect(playing) {
+    LaunchedEffect(playing, fastPreview, exerciseId) {
         fade.snapTo(1f)
         while (playing && frames.size > 1) {
-            delay(FRAME_MILLIS.toLong() - FADE_MILLIS)
+            val hold = frameHoldMillis(exerciseId, index, frames.size, fastPreview)
+            val fadeMs = fadeMillis(hold, fastPreview)
+            delay((hold - fadeMs).toLong())
             fade.snapTo(0f)
             previous = index
             index = (index + 1) % frames.size
-            fade.animateTo(1f, tween(FADE_MILLIS))
+            fade.animateTo(1f, tween(fadeMs))
         }
     }
     // The old frame stays opaque underneath. Fading both would let the page show through.
     Box(modifier) {
-        Image(frames[previous], null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Image(frames[previous], null, Modifier.fillMaxSize().demoMirror(mirrored), contentScale = ContentScale.Crop)
         Image(
             frames[index],
             null,
-            Modifier.fillMaxSize().graphicsLayer { alpha = fade.value },
+            Modifier.fillMaxSize().graphicsLayer {
+                alpha = fade.value
+                scaleX = if (mirrored) -1f else 1f
+            },
             contentScale = ContentScale.Crop,
         )
     }
 }
 
 @Composable
-private fun FigureAnimation(animation: PoseAnimation, modifier: Modifier, playing: Boolean) {
+private fun FigureAnimation(
+    animation: PoseAnimation,
+    exerciseId: String,
+    modifier: Modifier,
+    playing: Boolean,
+    fastPreview: Boolean,
+    mirrored: Boolean,
+) {
+    val figureModifier = modifier.demoMirror(mirrored)
     if (!playing) {
-        FigureCanvas(animation, modifier) { 1f }
+        FigureCanvas(animation, figureModifier) { 1f }
         return
     }
+    val halfCycle = figureHalfCycleMillis(exerciseId, fastPreview)
     val progress = rememberInfiniteTransition("figure").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = InfiniteRepeatableSpec(tween(FRAME_MILLIS, 150, FastOutSlowInEasing), RepeatMode.Reverse),
+        animationSpec = InfiniteRepeatableSpec(tween(halfCycle, 150, FastOutSlowInEasing), RepeatMode.Reverse),
         label = "pose",
     )
-    FigureCanvas(animation, modifier) { progress.value }
+    FigureCanvas(animation, figureModifier) { progress.value }
 }
 
 @Composable

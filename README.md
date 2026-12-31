@@ -38,7 +38,9 @@ app/src/main/assets/exercises/<exercise_id>/frame_1.jpg    second position
 app/src/main/assets/exercises/<exercise_id>/frame_2.jpg    third position, four exercises only
 ```
 
-The frames play in order every 900 ms on the detail and workout screens. Lists show `frame_1`.
+On the detail screen and during a working set, each exercise holds its start and peak frames
+for its own tempo. Rest previews keep the original 900 ms beat so the next move is easy to
+recognise. Lists show `frame_1`.
 `dumbbell_halo`, `dumbbell_thruster`, `standing_twist` and `wood_chopper` have three frames.
 The app reads the folders, not the manifest. A dumbbell exercise without frames shows an animated
 drawing; a band exercise without frames shows a placeholder card.
@@ -102,10 +104,13 @@ otherwise an update cannot open existing training history.
 
 ## Widget
 
-One provider picks its layout from the size the launcher reports: 4x1, 2x2, 4x2 or 4x3.
-A 4x1 row stacks the two weekly counts beside the two action buttons. A narrow 4x2, as on
-five-column launchers, drops the words beside the count icons. It uses `RemoteViews` directly so
-that updates are pushed as soon as training data changes, without going through a scheduled worker.
+One provider picks its layout from the size the launcher reports: 1x1, 4x1, 2x2, 4x2 or 4x3.
+A 1x1 mini widget shows only the two counts. A 2x1 mini widget adds the 力量 and 游泳 labels
+inside the same pills. The strength pill starts a 5 minute workout and the swim pill records a swim.
+The same mini widget is also offered as `练了么 · 极简` in the widget picker. A 4x1 row stacks the two weekly counts beside the two
+action buttons. A narrow 4x2, as on five-column launchers, drops the words beside the count icons.
+It uses `RemoteViews` directly so that updates are pushed as soon as training data changes,
+without going through a scheduled worker.
 
 The start button opens `lianleme://workout/5`. Older widgets that still open `lianleme://workout/10`
 start the same 5 minute preview. Settings can export and restore a JSON backup of every Room table

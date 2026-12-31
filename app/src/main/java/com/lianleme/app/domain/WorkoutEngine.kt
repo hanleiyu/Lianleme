@@ -19,6 +19,9 @@ data class EngineState(
     val remainingSeconds: Int get() = ((remainingMillis + 999) / 1000).toInt()
     val isSecondSide: Boolean
         get() = phase == Phase.WORK && step.switchSides && remainingMillis <= step.halfMillis
+
+    /** Flip the demo only while the second half of a unilateral set is underway. */
+    val mirrorDemonstration: Boolean get() = isSecondSide
 }
 
 private val WorkoutStep.halfMillis: Long get() = durationSec * 500L

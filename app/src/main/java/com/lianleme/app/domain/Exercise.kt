@@ -12,6 +12,19 @@ enum class Category(val label: String, val zone: BodyZone) {
 /** A session uses one kind of equipment throughout. */
 enum class Equipment(val label: String) { DUMBBELL("哑铃"), BAND("弹力带") }
 
+/** Hold times for the start and peak frames of a demonstration loop. */
+data class ExerciseTempo(val startMs: Int, val peakMs: Int) {
+    val cycleMs: Int get() = startMs + peakMs
+    val figureHalfCycleMs: Int get() = (startMs + peakMs) / 2
+
+    companion object {
+        val SHORT = ExerciseTempo(1400, 1500)
+        val STANDARD = ExerciseTempo(1800, 1600)
+        val LOWER = ExerciseTempo(1900, 2100)
+        val BALANCE = ExerciseTempo(2200, 2400)
+    }
+}
+
 /** Static catalog data. Everything that changes with training lives in [ExerciseProgress]. */
 data class ExerciseInfo(
     val id: String,
@@ -23,8 +36,11 @@ data class ExerciseInfo(
     val equipment: Equipment = Equipment.DUMBBELL,
     /** How to make the exercise harder or easier. Bands only: dumbbells have the global weight. */
     val tensionCue: String? = null,
+    val tempo: ExerciseTempo = ExerciseTempo.STANDARD,
 ) {
     val shortName: String get() = name.removePrefix("哑铃")
+    val startFrameMs: Int get() = tempo.startMs
+    val peakFrameMs: Int get() = tempo.peakMs
 
     /** The load this exercise is done with, given the [dumbbellKg] in use. */
     fun weightWith(dumbbellKg: Double): Double = if (equipment == Equipment.BAND) BAND_WEIGHT_KG else dumbbellKg
